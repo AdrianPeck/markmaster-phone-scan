@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "MarkMaster Scan",
+  "short_name": "MM Scan",
+  "description": "Scan exam papers on your phone and send PDFs directly to your paired MarkMaster PC.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf2f7",
+  "theme_color": "#143c68",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
