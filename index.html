@@ -272,8 +272,9 @@
     return input;
   }
 
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?version=4').catch(() => {}));
 })();
 </script>
 </body>
 </html>
+
