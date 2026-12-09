@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#143c68">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MarkMaster Scan">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>MarkMaster Scan</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #172330; background: #edf2f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+    main { width: min(100%, 640px); margin: 0 auto; }
+    header { padding: 10px 3px 12px; }
+    h1 { margin: 0; font-size: 1.75rem; line-height: 1.15; color: #143c68; }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    p { line-height: 1.45; margin: 8px 0; }
+    .card { background: #fff; border: 1px solid #d4dee9; border-radius: 14px; padding: 16px; margin: 12px 0; box-shadow: 0 2px 8px #143c680d; }
+    label { display: block; font-weight: 650; margin: 12px 0 5px; }
+    input[type=text], input[type=password], select { width: 100%; min-height: 48px; border: 1px solid #a6b5c5; border-radius: 8px; font: inherit; padding: 10px 11px; background: #fff; color: #172330; }
+    button { width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; color: #fff; background: #245b96; touch-action: manipulation; }
+    button.secondary { color: #173e67; background: #e7eff7; border: 1px solid #c0cfde; }
+    button:disabled { opacity: .55; }
+    .hint { color: #536273; font-size: .93rem; }
+    .privacy { border-left: 4px solid #33866a; padding: 9px 11px; background: #f0f8f4; border-radius: 4px; }
+    #status { min-height: 28px; font-weight: 650; color: #173e67; }
+    #status.error { color: #9a2525; }
+    #pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .page { position: relative; aspect-ratio: 3 / 4; background: #e8edf2; border-radius: 8px; overflow: hidden; border: 1px solid #d2dbe5; }
+    .page img { width: 100%; height: 100%; object-fit: contain; }
+    .page button { position: absolute; top: 4px; right: 4px; width: 36px; min-height: 36px; padding: 0; margin: 0; border-radius: 50%; background: #7f1d1d; }
+    .hidden { display: none !important; }
+    footer { color: #667382; font-size: .85rem; text-align: center; padding: 12px 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>MarkMaster Scan</h1>
+    <p>Scan exam papers on your phone and send PDFs straight to your PC.</p>
+  </header>
+
+  <section class="card">
+    <h2>Connect to the PC</h2>
+    <label for="receiver">Address shown in MarkMaster</label>
+    <input id="receiver" type="text" inputmode="url" autocomplete="url" placeholder="http://192.168.1.20:54321/">
+    <label for="pin">Pairing PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8-digit PIN">
+    <p class="hint">On the PC, click “Receive PDFs from phone” in MarkMaster and leave its receiver window open. Use the same private Wi-Fi on both devices.</p>
+  </section>
+
+  <section class="card">
+    <h2>Choose what to scan</h2>
+    <label for="kind">Document type</label>
+    <select id="kind">
+      <option value="question_paper">Question paper</option>
+      <option value="answer_key">Answer key or mark scheme</option>
+      <option value="student_answers">One student's answer paper</option>
+    </select>
+    <div id="student-id-wrap" class="hidden">
+      <label for="student-id">Student ID, if known</label>
+      <input id="student-id" type="text" autocomplete="off" maxlength="128" placeholder="For example S001">
+      <p class="hint">This helps MarkMaster match the PDF to the student list. You can leave it blank.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="privacy">Your exam scans are sent directly to your PC over local Wi-Fi. They are not uploaded to this app's website or a cloud storage service.</p>
+    <button id="capture" type="button">Add scanned page photos</button>
+    <input id="camera-files" class="hidden" type="file" accept="image/*" capture="environment" multiple>
+    <button id="choose-pdf" type="button" class="secondary">Choose a scanned PDF</button>
+    <input id="pdf-file" class="hidden" type="file" accept="application/pdf,.pdf">
+    <p id="document-name" class="hint">No pages or PDF selected.</p>
+    <div id="pages"></div>
+    <button id="send" type="button" disabled>Make PDF and send to PC</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card hint">
+    <strong>How to use this on your phone</strong>
+    <p>Open this app in Safari or Chrome and add it to your Home Screen. On iPhone, use Safari's Share menu, then “Add to Home Screen”. On Android, use Chrome's menu, then “Install app” or “Add to Home screen”.</p>
+    <p>Scan the question paper and answer key once, then send one PDF for each student. Add pages in order. After sending, the browser opens a receipt page on your PC; tap its return link to scan the next paper.</p>
+    <p>Camera scans are image-only PDFs. MarkMaster keeps them but cannot read handwriting or scanned text automatically.</p>
+  </section>
+  <footer>MarkMaster Scan · works on iPhone and Android · PDFs up to 60 MB</footer>
+</main>
+<script>
+(() => {
+  const camera = document.getElementById('camera-files');
+  const pdfInput = document.getElementById('pdf-file');
+  const kind = document.getElementById('kind');
+  const receiver = document.getElementById('receiver');
+  const pin = document.getElementById('pin');
+  const studentId = document.getElementById('student-id');
+  const studentWrap = document.getElementById('student-id-wrap');
+  const pageGrid = document.getElementById('pages');
+  const sendButton = document.getElementById('send');
+  const status = document.getElementById('status');
+  const documentName = document.getElementById('document-name');
+  let images = [];
+  let selectedPdf = null;
+
+  receiver.value = localStorage.getItem('markmasterReceiver') || '';
+  receiver.addEventListener('change', () => localStorage.setItem('markmasterReceiver', receiver.value.trim()));
+  document.getElementById('capture').addEventListener('click', () => camera.click());
+  document.getElementById('choose-pdf').addEventListener('click', () => pdfInput.click());
+  kind.addEventListener('change', () => studentWrap.classList.toggle('hidden', kind.value !== 'student_answers'));
+  camera.addEventListener('change', () => {
+    const added = [...camera.files].filter(file => file.type.startsWith('image/'));
+    if (images.length + added.length > 100) {
+      showStatus('A single PDF can have up to 100 camera pages.', true);
+      camera.value = '';
+      return;
+    }
+    selectedPdf = null;
+    images = images.concat(added);
+    camera.value = '';
+    renderPages();
+  });
+  pdfInput.addEventListener('change', () => {
+    selectedPdf = pdfInput.files && pdfInput.files[0] ? pdfInput.files[0] : null;
+    images = [];
+    camera.value = '';
+    renderPages();
+    pdfInput.value = '';
+  });
+  sendButton.addEventListener('click', sendDocument);
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle('error', error);
+  }
+
+  function endpoint(path) {
+    let base;
+    try { base = new URL(receiver.value.trim()); } catch { throw new Error('Enter the address shown in MarkMaster.'); }
+    if (base.protocol !== 'http:' || !base.hostname || base.username || base.password) {
+      throw new Error('Enter the local http:// address shown in MarkMaster.');
+    }
+    const octets = base.hostname.split('.').map(Number);
+    const isPrivateAddress = octets.length === 4 && octets.every(part => Number.isInteger(part) && part >= 0 && part <= 255) &&
+      (octets[0] === 10 || octets[0] === 192 && octets[1] === 168 || octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31);
+    if (!isPrivateAddress) throw new Error('Use the private Wi-Fi address shown in MarkMaster.');
+    return new URL(path, base.origin + base.pathname.replace(/\/?$/, '/'));
+  }
+
+  function renderPages() {
+    pageGrid.replaceChildren();
+    if (selectedPdf) {
+      documentName.textContent = selectedPdf.name;
+      sendButton.disabled = false;
+      return;
+    }
+    documentName.textContent = images.length ? `${images.length} page photo(s) ready` : 'No pages or PDF selected.';
+    images.forEach((file, index) => {
+      const card = document.createElement('div');
+      card.className = 'page';
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(file);
+      image.alt = `Scanned page ${index + 1}`;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `Remove page ${index + 1}`);
+      remove.addEventListener('click', () => { images.splice(index, 1); renderPages(); });
+      card.append(image, remove);
+      pageGrid.append(card);
+    });
+    sendButton.disabled = images.length === 0;
+  }
+
+  async function makePdf(files) {
+    const imageData = [];
+    for (const file of files) {
+      const bitmap = await createImageBitmap(file);
+      const maxDimension = 1800;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d', { alpha: false });
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+      const jpeg = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not prepare a page image.')), 'image/jpeg', 0.78));
+      imageData.push({ width, height, bytes: new Uint8Array(await jpeg.arrayBuffer()) });
+      canvas.width = 1;
+      canvas.height = 1;
+    }
+    return new Blob(buildPdfParts(imageData), { type: 'application/pdf' });
+  }
+
+  function buildPdfParts(pages) {
+    const encoder = new TextEncoder();
+    const parts = [];
+    const offsets = [0];
+    let byteOffset = 0;
+    const add = part => { const bytes = typeof part === 'string' ? encoder.encode(part) : part; parts.push(bytes); byteOffset += bytes.byteLength; };
+    add('%PDF-1.4\n%\n');
+    const totalObjects = 2 + pages.length * 3;
+    const object = (id, contentParts) => { offsets[id] = byteOffset; add(`${id} 0 obj\n`); contentParts.forEach(add); add('\nendobj\n'); };
+    object(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+    object(2, [`<< /Type /Pages /Kids [${pages.map((_, index) => `${3 + index * 3} 0 R`).join(' ')}] /Count ${pages.length} >>`]);
+    pages.forEach((page, index) => {
+      const pageId = 3 + index * 3;
+      const imageId = pageId + 1;
+      const contentId = pageId + 2;
+      const landscape = page.width > page.height;
+      const pageWidth = landscape ? 792 : 612;
+      const pageHeight = landscape ? 612 : 792;
+      const scale = Math.min(pageWidth / page.width, pageHeight / page.height);
+      const drawWidth = page.width * scale;
+      const drawHeight = page.height * scale;
+      const left = (pageWidth - drawWidth) / 2;
+      const bottom = (pageHeight - drawHeight) / 2;
+      const content = `q\n${drawWidth.toFixed(2)} 0 0 ${drawHeight.toFixed(2)} ${left.toFixed(2)} ${bottom.toFixed(2)} cm\n/Im0 Do\nQ`;
+      const contentBytes = encoder.encode(content);
+      object(pageId, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`]);
+      object(imageId, [`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.bytes.byteLength} >>\nstream\n`, page.bytes, '\nendstream']);
+      object(contentId, [`<< /Length ${contentBytes.byteLength} >>\nstream\n`, contentBytes, '\nendstream']);
+    });
+    const xrefOffset = byteOffset;
+    add(`xref\n0 ${totalObjects + 1}\n0000000000 65535 f \n`);
+    for (let id = 1; id <= totalObjects; id++) add(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+    add(`trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+    return parts;
+  }
+
+  async function sendDocument() {
+    if (!/^\d{8}$/.test(pin.value.trim())) return showStatus('Enter the 8-digit PIN shown in MarkMaster.', true);
+    if (kind.value === 'student_answers' && studentId.value.trim().length > 128) return showStatus('Student ID is too long.', true);
+    sendButton.disabled = true;
+    showStatus(selectedPdf ? 'Sending PDF to your PC…' : 'Preparing PDF from page photos…');
+    try {
+      const uploadUrl = endpoint('upload');
+      const pdf = selectedPdf || await makePdf(images);
+      if (pdf.size > 60 * 1024 * 1024) throw new Error('This PDF is over 60 MB. Scan fewer pages or choose a smaller file.');
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.enctype = 'multipart/form-data';
+      form.action = uploadUrl.href;
+      form.append(hiddenField('pin', pin.value.trim()), hiddenField('kind', kind.value));
+      form.append(hiddenField('student_id', studentId.value.trim()));
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.name = 'pdf';
+      const transfer = new DataTransfer();
+      const file = selectedPdf || new File([pdf], `${kind.value}.pdf`, { type: 'application/pdf' });
+      transfer.items.add(file);
+      fileInput.files = transfer.files;
+      form.append(fileInput);
+      document.body.append(form);
+      showStatus('Sending to your PC… A receipt page will appear when it is done.');
+      form.submit();
+    } catch (error) {
+      showStatus(`${error.message} Check the PC address, PIN and Wi-Fi.`, true);
+      sendButton.disabled = !(selectedPdf || images.length);
+    }
+  }
+
+  function hiddenField(name, value) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    return input;
+  }
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+})();
+</script>
+</body>
+</html>
